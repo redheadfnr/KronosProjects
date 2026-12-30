@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
 import { useAuth } from './lib/useAuth'
 import { PostCard } from './PostCard'
-import { Animations } from './Studio'
 
 export function Gate() {
   const { login } = useAuth()
@@ -13,7 +12,6 @@ export function Gate() {
     if (!supabase) return
     const { data } = supabase.auth.onAuthStateChange((_e, session) => {
       if (!session) return setAccess('out')
-      // außerhalb des Auth-Callbacks abfragen, sonst blockiert Supabase
       setTimeout(async () => {
         const { data: role } = await supabase!.rpc('my_role')
         setAccess(role === 'admin' || role === 'editor' ? 'staff' : 'user')
@@ -30,20 +28,17 @@ export function Gate() {
   </section>
 
   if (open) return <div>
-    <button className="mt-6 text-violet-300 underline" onClick={() => setOpen(false)}>Zurück zu den Presets</button>
+    <button className="mt-6 text-violet-300 underline" onClick={() => setOpen(false)}>Zurück</button>
     <PostCard />
   </div>
-  return <>
-    <section className="py-10">
-      <h1 className="mb-8 text-5xl font-extrabold tracking-tight">Animationen</h1>
-      <div className="card max-w-2xl">
-        <PostCard preview />
-        <div className="flex flex-wrap items-center justify-between gap-4 p-5">
-          <h2 className="text-2xl font-extrabold">Post-Karte</h2>
-          <button className="btn" onClick={() => setOpen(true)}>Dieses Preset benutzen</button>
-        </div>
+  return <section className="py-10">
+    <h1 className="mb-8 text-5xl font-extrabold tracking-tight">Animationen</h1>
+    <div className="card max-w-2xl">
+      <PostCard preview />
+      <div className="flex flex-wrap items-center justify-between gap-4 p-5">
+        <h2 className="text-2xl font-extrabold">Post-Karte</h2>
+        <button className="btn" onClick={() => setOpen(true)}>Dieses Preset benutzen</button>
       </div>
-    </section>
-    <Animations />
-  </>
+    </div>
+  </section>
 }
