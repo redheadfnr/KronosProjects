@@ -61,8 +61,8 @@ export function Manage({ role }: { role: string }) {
     if (!file || !name.trim()) return alert('Bitte Clip und Namen wählen.')
     setBusy(true)
     const path = `${crypto.randomUUID()}.${file.name.split('.').pop()}`
-    let error: { message: string } | null = (await supabase!.storage.from('clips').upload(path, file)).error
-    if (!error) error = (await supabase!.from('templates').insert({ name, path, fields })).error
+let error: { message: string } | null = (await supabase!.storage.from('clips').upload(path, file)).error
+if (!error) error = (await supabase!.from('templates').insert({ name, path, fields })).error
     setBusy(false)
     if (error) return alert(error.message)
     setName(''); setFile(null); setSrc(''); load()
