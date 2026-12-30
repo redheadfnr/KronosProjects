@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
 import { useAuth } from './lib/useAuth'
 import { PostCard } from './PostCard'
+import { SubCard } from './SubCard'
 
 export function Gate() {
   const { login } = useAuth()
   const [access, setAccess] = useState<'loading' | 'out' | 'user' | 'staff'>(supabase ? 'loading' : 'out')
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState<'sub' | 'post' | null>(null)
 
   useEffect(() => {
     if (!supabase) return
@@ -28,16 +29,23 @@ export function Gate() {
   </section>
 
   if (open) return <div>
-    <button className="mt-6 text-violet-300 underline" onClick={() => setOpen(false)}>Zurück</button>
-    <PostCard />
+    <button className="mt-6 text-violet-300 underline" onClick={() => setOpen(null)}>Zurück</button>
+    {open === 'sub' ? <SubCard /> : <PostCard />}
   </div>
   return <section className="py-10">
     <h1 className="mb-8 text-5xl font-extrabold tracking-tight">Animationen</h1>
+    <div className="card mb-6 max-w-2xl">
+      <SubCard preview />
+      <div className="flex flex-wrap items-center justify-between gap-4 p-5">
+        <h2 className="text-2xl font-extrabold">Abo-Button</h2>
+        <button className="btn" onClick={() => setOpen('sub')}>Dieses Preset benutzen</button>
+      </div>
+    </div>
     <div className="card max-w-2xl">
       <PostCard preview />
       <div className="flex flex-wrap items-center justify-between gap-4 p-5">
         <h2 className="text-2xl font-extrabold">Post-Karte</h2>
-        <button className="btn" onClick={() => setOpen(true)}>Dieses Preset benutzen</button>
+        <button className="btn" onClick={() => setOpen('post')}>Dieses Preset benutzen</button>
       </div>
     </div>
   </section>
