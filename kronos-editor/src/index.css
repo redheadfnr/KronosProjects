@@ -1,0 +1,76 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+body { @apply bg-black font-sans text-white antialiased; }
+:focus-visible { @apply outline outline-2 outline-offset-4 outline-violet-300; }
+.btn { @apply inline-block rounded-full border border-violet-400 px-7 py-3 font-semibold transition duration-300 disabled:opacity-50;
+  background: linear-gradient(90deg, #000 40%, #5b21b6, #a78bfa) 0 0/200% 100%; }
+.btn:hover { background-position: 100% 0; }
+.blocks { position: fixed; inset: 0; z-index: -1; background: radial-gradient(50rem 30rem at 50% -5%, #5b21b640, transparent 70%); }
+.panel { @apply rounded-2xl border border-white/10 bg-white/5; }
+.card { @apply overflow-hidden rounded-2xl border border-white/10 transition duration-300 hover:-translate-y-1 hover:border-violet-300; }
+.stage { background: radial-gradient(circle at 50% 120%, #4c1d95, #0b0712 70%); }
+.title3d { background: linear-gradient(90deg, #a8ece8, #c4a1ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.float { animation: float 6s ease-in-out infinite alternate; }
+@keyframes float { to { transform: translateY(-18px) rotate(8deg); } }
+.page { animation: in .35s ease-out; }
+@keyframes in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Hintergrund: Lichtschein und aufsteigende Blöcke */
+.blocks { animation: glow 9s ease-in-out infinite alternate; }
+.blocks::before, .blocks::after { content: ''; position: absolute; top: 100%; left: 0; width: 14px; height: 14px; border-radius: 4px;
+  box-shadow: 8vw -10vh #a8ece8, 22vw -55vh #8b5cf6, 37vw -25vh #c4a1ff, 51vw -80vh #5eead4, 66vw -40vh #8b5cf6, 79vw -70vh #a8ece8, 92vw -15vh #c4a1ff;
+  opacity: .45; animation: rise 22s linear infinite; }
+.blocks::after { width: 8px; height: 8px; margin-left: 7vw; animation-duration: 15s; animation-delay: -6s; }
+@keyframes glow { 50% { opacity: .6; } to { transform: scale(1.25) translateY(4vh); } }
+@keyframes rise { to { transform: translateY(-190vh) rotate(360deg); } }
+
+/* Startseite: nacheinander einfliegen, Blöcke folgen der Maus */
+.page > section > * { animation: up .8s cubic-bezier(.2,.8,.2,1) both; }
+.page > section > :nth-child(2) { animation-delay: .12s; }
+.page > section > :nth-child(3) { animation-delay: .24s; }
+.page > section > :nth-child(4) { animation-delay: .36s; }
+@keyframes up { from { opacity: 0; translate: 0 40px; } }
+.page svg { overflow: visible; transform: translate(calc(var(--mx, 0) * 30px), calc(var(--my, 0) * 20px)); transition: transform .4s ease-out; }
+.float { animation-duration: 3.5s; transform-box: fill-box; transform-origin: center; }
+@keyframes float { from { transform: translateY(14px) rotate(-10deg); } to { transform: translateY(-26px) rotate(14deg) scale(1.08); } }
+.page h1 b { background: linear-gradient(90deg, #c4a1ff, #a8ece8, #c4a1ff) 0 0/200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 4s linear infinite; }
+@keyframes shine { to { background-position: -200% 0; } }
+
+/* Buttons und Karten */
+.btn:not(:disabled) { animation: pulse 2.8s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 32px #8b5cf6aa; } }
+.btn:hover { scale: 1.05; }
+.btn:active { scale: .96; }
+.panel { transition: border-color .3s; }
+.panel:focus-within, .panel:hover { border-color: #a78bfa88; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .page svg { transform: none; } }
+
+/* Bedienelemente */
+.drop { @apply cursor-pointer rounded-2xl border-2 border-dashed border-violet-400/60 p-6 text-center text-lg font-semibold transition hover:bg-violet-500/20; }
+.drop:focus-within { @apply border-solid border-violet-300; }
+.slider { -webkit-appearance: none; appearance: none; width: 100%; height: 10px; margin-top: 12px; border-radius: 99px; background: linear-gradient(90deg, #8b5cf6, #a8ece8) 0 0/var(--p) 100% no-repeat, #ffffff1a; }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; border-radius: 8px; background: #fff; box-shadow: 0 0 18px #a78bfa; cursor: grab; transition: transform .2s; }
+.slider::-webkit-slider-thumb:hover { transform: scale(1.25) rotate(45deg); }
+.slider::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 8px; background: #fff; box-shadow: 0 0 18px #a78bfa; }
+.switch { appearance: none; flex: none; width: 56px; height: 30px; border-radius: 99px; cursor: pointer; background: radial-gradient(circle 11px at 15px 15px, #fff 98%, transparent) #ffffff26; transition: .25s; }
+.switch:checked { background: radial-gradient(circle 11px at 41px 15px, #fff 98%, transparent) #8b5cf6; }
+.chip { @apply rounded-xl border border-white/15 py-3 font-semibold transition hover:-translate-y-0.5 hover:border-violet-300; }
+.chip-on { @apply border-violet-300 bg-violet-600; }
+input:not([type]), input[type=number] { transition: border-color .2s, box-shadow .2s; }
+input:not([type]):focus, input[type=number]:focus { border-color: #a78bfa; box-shadow: 0 0 20px #8b5cf666; }
+.checker { background: repeating-conic-gradient(#1b2231 0 25%, #2b3447 0 50%) 0 0/24px 24px; }
+.pop { animation: pop .3s cubic-bezier(.2,1.4,.4,1); }
+@keyframes pop { from { opacity: 0; scale: .85; } }
+
+/* Scrollen */
+.ticker { width: 100vw; margin-left: calc(50% - 50vw); overflow: hidden; rotate: -2deg; padding: 18px 0; background: linear-gradient(90deg, #5b21b6, #8b5cf6, #2dd4bf); }
+.ticker > div { display: flex; width: max-content; white-space: nowrap; font-size: 2rem; font-weight: 800; animation: ticker 20s linear infinite; }
+@keyframes ticker { to { transform: translateX(-50%); } }
+@supports (animation-timeline: view()) {
+  .reveal { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+}
+@keyframes reveal { from { opacity: 0; transform: translateY(80px) scale(.92); } }
+@media (prefers-reduced-motion: reduce) { .reveal, .ticker > div, .pop { animation: none !important; } }
