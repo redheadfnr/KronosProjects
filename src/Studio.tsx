@@ -31,12 +31,9 @@ export function Animations() {
   const { clips } = useClips()
   const [active, setActive] = useState<Clip | null>(null)
   const set = (i: number, patch: Partial<Field>) => setActive(a => a && { ...a, fields: a.fields.map((f, n) => n === i ? { ...f, ...patch } : f) })
-  if (!clips.length) return <section className="grid min-h-[65vh] place-content-center text-center">
-    <h1 className="title3d font-extrabold tracking-tight text-[15vw] leading-none lg:text-[10rem]">COMING SOON</h1>
-    <p className="mt-10 text-lg text-mist sm:text-2xl">Bald kannst du hier Animationen bearbeiten und exportieren.</p>
-  </section>
+  if (!clips.length) return null
   return <section className="py-10">
-    <h1 className="mb-8 font-extrabold tracking-tight text-5xl">Animationen</h1>
+    <h1 className="mb-8 font-extrabold tracking-tight text-5xl">Weitere Vorlagen</h1>
     {active && <div className="mb-12 grid gap-6 lg:grid-cols-[2fr_1fr]">
       <Preview src={url(active.path)} fields={active.fields} />
       <div className="space-y-4">{active.fields.map((f, i) => <div key={i} className="flex gap-2">

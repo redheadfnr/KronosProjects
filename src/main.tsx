@@ -8,3 +8,8 @@ import './index.css'
 import App from './App'
 createRoot(document.getElementById('root')!).render(<BrowserRouter><App /></BrowserRouter>)
 document.title = 'Kronos'
+addEventListener('pointermove', e => {
+  const root = document.documentElement.style
+  root.setProperty('--mx', String(e.clientX / innerWidth - 0.5))
+  root.setProperty('--my', String(e.clientY / innerHeight - 0.5))
+})

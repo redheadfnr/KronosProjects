@@ -3,6 +3,7 @@ import { SITE_NAME } from './config'
 import { useAuth } from './lib/useAuth'
 import { supabase } from './lib/supabase'
 import { Animations, Manage } from './Studio'
+import { PostCard } from './PostCard'
 import { useEffect, useState } from 'react'
 
 function Logo() {
@@ -71,7 +72,7 @@ export default function App() {
     <Nav staff={role !== 'user'} />
     <main key={pathname} className="page mx-auto w-full max-w-6xl flex-1 px-5">
       <Routes>
-        <Route path="/animations" element={<Animations />} />
+        <Route path="/animations" element={<><PostCard /><Animations /></>} />
         <Route path="/verwaltung" element={<Manage role={role} />} />
         <Route path="/impressum" element={<Legal title="Impressum" items={['Anbieter (Name und Anschrift)', 'Kontakt', 'Verantwortlich für den Inhalt']} />} />
         <Route path="/datenschutz" element={<Legal title="Datenschutz" items={['Verantwortliche Stelle', 'Hosting (Cloudflare)', 'Login und Datenbank (Discord, Supabase)', 'Deine Rechte']} />} />

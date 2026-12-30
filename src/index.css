@@ -16,3 +16,34 @@ body { @apply bg-black font-sans text-white antialiased; }
 .page { animation: in .35s ease-out; }
 @keyframes in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Hintergrund: Lichtschein und aufsteigende Blöcke */
+.blocks { animation: glow 9s ease-in-out infinite alternate; }
+.blocks::before, .blocks::after { content: ''; position: absolute; top: 100%; left: 0; width: 14px; height: 14px; border-radius: 4px;
+  box-shadow: 8vw -10vh #a8ece8, 22vw -55vh #8b5cf6, 37vw -25vh #c4a1ff, 51vw -80vh #5eead4, 66vw -40vh #8b5cf6, 79vw -70vh #a8ece8, 92vw -15vh #c4a1ff;
+  opacity: .45; animation: rise 22s linear infinite; }
+.blocks::after { width: 8px; height: 8px; margin-left: 7vw; animation-duration: 15s; animation-delay: -6s; }
+@keyframes glow { 50% { opacity: .6; } to { transform: scale(1.25) translateY(4vh); } }
+@keyframes rise { to { transform: translateY(-190vh) rotate(360deg); } }
+
+/* Startseite: nacheinander einfliegen, Blöcke folgen der Maus */
+.page > section > * { animation: up .8s cubic-bezier(.2,.8,.2,1) both; }
+.page > section > :nth-child(2) { animation-delay: .12s; }
+.page > section > :nth-child(3) { animation-delay: .24s; }
+.page > section > :nth-child(4) { animation-delay: .36s; }
+@keyframes up { from { opacity: 0; translate: 0 40px; } }
+.page svg { overflow: visible; transform: translate(calc(var(--mx, 0) * 30px), calc(var(--my, 0) * 20px)); transition: transform .4s ease-out; }
+.float { animation-duration: 3.5s; transform-box: fill-box; transform-origin: center; }
+@keyframes float { from { transform: translateY(14px) rotate(-10deg); } to { transform: translateY(-26px) rotate(14deg) scale(1.08); } }
+.page h1 b { background: linear-gradient(90deg, #c4a1ff, #a8ece8, #c4a1ff) 0 0/200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 4s linear infinite; }
+@keyframes shine { to { background-position: -200% 0; } }
+
+/* Buttons und Karten */
+.btn:not(:disabled) { animation: pulse 2.8s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 32px #8b5cf6aa; } }
+.btn:hover { scale: 1.05; }
+.btn:active { scale: .96; }
+.panel { transition: border-color .3s; }
+.panel:focus-within, .panel:hover { border-color: #a78bfa88; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .page svg { transform: none; } }
