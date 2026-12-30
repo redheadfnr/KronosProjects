@@ -1,3 +1,4 @@
+import logo from './assets/logo.png'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { SITE_NAME } from './config'
 import { useAuth } from './lib/useAuth'
@@ -7,9 +8,7 @@ import { Gate } from './Gate'
 import { useEffect, useState } from 'react'
 
 function Logo() {
-  return <svg viewBox="0 0 8 8" className="h-8 w-8" shapeRendering="crispEdges" aria-hidden="true">
-    <path fill="#c4a1ff" d="M2 0h4v1h1v1h1v4H7v1H6v1H2V7H1V6H0V2h1V1h1z" /><path fill="#a8ece8" d="M2 2h2v1H3v1H2z" />
-  </svg>
+  return <img src={logo} alt="" className="h-11 w-11 rounded-full" />
 }
 
 function Nav({ staff }: { staff: boolean }) {
@@ -38,7 +37,7 @@ function Blob({ x, y, s, d }: { x: number; y: number; s: number; d: number }) {
 }
 
 function Home() {
-  return <section className="flex flex-col items-center py-8 text-center">
+  return <><section className="flex min-h-[85vh] flex-col items-center justify-center py-8 text-center">
     <svg viewBox="0 0 500 240" className="w-full max-w-xl" aria-hidden="true">
       <defs>
         <linearGradient id="a" x2="1" y2="1"><stop stopColor="#8fdde0" /><stop offset="1" stopColor="#9d7cf0" /></linearGradient>
@@ -50,6 +49,13 @@ function Home() {
     <p className="my-8 max-w-xl text-lg text-mist">Kostenlose Minecraft-Animationen. Vorlage wählen, deinen Text einsetzen, direkt im Browser ansehen.</p>
     <Link to="/animations" className="btn text-lg">Zu den Animationen</Link>
   </section>
+  <div className="ticker" aria-hidden="true"><div>{[0, 1].map(i => <span key={i}>Post-Karten ✦ Overlays ✦ Eigene Texte ✦ Transparent ✦ Bis 4K ✦&nbsp;</span>)}</div></div>
+  <div className="space-y-6 py-24">
+    <h2 className="reveal text-5xl font-extrabold tracking-tight sm:text-7xl">So geht’s</h2>
+    {[['Preset wählen', 'Schau dir die Vorschau an und öffne den Editor.'], ['Anpassen', 'Setze Profilbild, Texte, Zahlen und Bewegung.'], ['Herunterladen', 'Wähle Größe und Hintergrund und speichere dein Video.']].map(([t, d], i) =>
+      <div key={t} className="reveal panel flex gap-6 p-8"><b className="title3d text-6xl">{i + 1}</b><div><h3 className="text-3xl font-extrabold">{t}</h3><p className="mt-2 text-mist">{d}</p></div></div>)}
+    <div className="reveal py-16 text-center"><Link to="/animations" className="btn text-xl">Zu den Animationen</Link></div>
+  </div></>
 }
 
 function Legal({ title, items }: { title: string; items: string[] }) {
