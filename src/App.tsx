@@ -7,17 +7,17 @@ import { useEffect, useState } from 'react'
 
 function Logo() {
   return <svg viewBox="0 0 8 8" className="h-8 w-8" shapeRendering="crispEdges" aria-hidden="true">
-    <path fill="#2fe083" d="M2 0h4v1h1v1h1v4H7v1H6v1H2V7H1V6H0V2h1V1h1z" /><path fill="#b7ffd6" d="M2 2h2v1H3v1H2z" />
+    <path fill="#c4a1ff" d="M2 0h4v1h1v1h1v4H7v1H6v1H2V7H1V6H0V2h1V1h1z" /><path fill="#a8ece8" d="M2 2h2v1H3v1H2z" />
   </svg>
 }
 
 function Nav({ staff }: { staff: boolean }) {
   const { user, profile, login, logout } = useAuth()
   return <header className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-3 px-5 py-5">
-    <Link to="/" className="flex items-center gap-3 font-pixel text-2xl"><Logo />{SITE_NAME}</Link>
+    <Link to="/" className="flex items-center gap-3 font-extrabold tracking-tight text-2xl"><Logo />{SITE_NAME}</Link>
     <nav><NavLink to="/animations" className={({ isActive }) =>
-      `border-b-4 pb-1 font-semibold transition-colors hover:text-emerald ${isActive ? 'border-emerald' : 'border-transparent'}`}>Animationen</NavLink></nav>
-    {staff && <Link to="/verwaltung" className="text-mist hover:text-emerald">Verwaltung</Link>}
+      `border-b-4 pb-1 font-semibold transition-colors hover:text-violet-300 ${isActive ? 'border-violet-300' : 'border-transparent'}`}>Animationen</NavLink></nav>
+    {staff && <Link to="/verwaltung" className="rounded-full border border-violet-300 px-4 py-1 font-semibold">Editor</Link>}
     <div className="ml-auto flex items-center gap-3">
       {user ? <>
         {profile?.avatar_url && <img src={profile.avatar_url} alt="" className="h-10 w-10" />}
@@ -28,27 +28,32 @@ function Nav({ staff }: { staff: boolean }) {
   </header>
 }
 
-function Block({ className }: { className: string }) {
-  return <div className={`cube ${className}`} aria-hidden="true">{[1, 2, 3, 4, 5, 6].map(i => <i key={i} />)}</div>
+function Blob({ x, y, s, d }: { x: number; y: number; s: number; d: number }) {
+  return <g transform={`translate(${x} ${y}) scale(${s})`}><g className="float" style={{ animationDelay: `${d}s` }} strokeLinejoin="round" strokeWidth="22">
+    <path d="M0-60 52-30 0 0-52-30Z" fill="#a8ece8" stroke="#a8ece8" />
+    <path d="M-52-30 0 0V60L-52 30Z" fill="url(#a)" stroke="url(#a)" />
+    <path d="M52-30 0 0V60L52 30Z" fill="url(#b)" stroke="url(#b)" />
+  </g></g>
 }
 
 function Home() {
-  return <section className="grid items-center gap-16 py-16 lg:min-h-[75vh] lg:grid-cols-[3fr_2fr]">
-    <div>
-      <h1 className="title3d font-pixel text-6xl leading-[1.05] sm:text-8xl">Bring Bewegung in deine Videos.</h1>
-      <p className="my-10 max-w-xl text-lg text-mist sm:text-xl">Kostenlose Animations-Overlays für Minecraft-Creator. Vorlage wählen, deinen Text einsetzen und direkt im Browser ansehen.</p>
-      <Link to="/animations" className="btn text-xl">Zu den Animationen</Link>
-    </div>
-    <div className="relative grid h-80 place-items-center [perspective:900px]">
-      <div className="absolute h-64 w-64 rounded-full bg-emerald/30 blur-3xl" />
-      <Block className="big" /><Block className="small left-2 top-2" /><Block className="small bottom-0 right-4" />
-    </div>
+  return <section className="flex flex-col items-center py-8 text-center">
+    <svg viewBox="0 0 500 240" className="w-full max-w-xl" aria-hidden="true">
+      <defs>
+        <linearGradient id="a" x2="1" y2="1"><stop stopColor="#8fdde0" /><stop offset="1" stopColor="#9d7cf0" /></linearGradient>
+        <linearGradient id="b" y2="1"><stop stopColor="#8aa8ee" /><stop offset="1" stopColor="#8a0fe0" /></linearGradient>
+      </defs>
+      <Blob x={130} y={105} s={1.1} d={0} /><Blob x={255} y={145} s={1.25} d={-2} /><Blob x={380} y={90} s={0.9} d={-4} />
+    </svg>
+    <h1 className="text-6xl leading-[.95] tracking-tight sm:text-8xl lg:text-9xl">Overlays<br />für <b className="font-extrabold text-violet-300">Creator</b></h1>
+    <p className="my-8 max-w-xl text-lg text-mist">Kostenlose Minecraft-Animationen. Vorlage wählen, deinen Text einsetzen, direkt im Browser ansehen.</p>
+    <Link to="/animations" className="btn text-lg">Zu den Animationen</Link>
   </section>
 }
 
 function Legal({ title, items }: { title: string; items: string[] }) {
   return <article className="max-w-2xl py-16">
-    <h1 className="mb-10 font-pixel text-5xl">{title}</h1>
+    <h1 className="mb-10 font-extrabold tracking-tight text-5xl">{title}</h1>
     {items.map(i => <section key={i} className="mb-8"><h2 className="text-xl font-semibold">{i}</h2><p className="text-mist">[Platzhalter: bitte ausfüllen]</p></section>)}
   </article>
 }

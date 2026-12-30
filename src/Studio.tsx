@@ -3,7 +3,7 @@ import { supabase } from './lib/supabase'
 
 type Field = { text: string; x: number; y: number; size: number; color: string }
 type Clip = { id: string; name: string; path: string; fields: Field[] }
-const input = 'w-full border-2 border-slab bg-stone px-3 py-2'
+const input = 'w-full rounded-xl border border-white/15 bg-black px-3 py-2'
 const url = (path: string) => supabase!.storage.from('clips').getPublicUrl(path).data.publicUrl
 
 function useClips() {
@@ -13,10 +13,16 @@ function useClips() {
   return { clips, load }
 }
 
-function Preview({ src, fields }: { src: string; fields: Field[] }) {
-  return <div className="checker relative overflow-hidden" style={{ containerType: 'inline-size' }}>
+function Preview({ src, fields, onMove }: { src: string; fields: Field[]; onMove?: (i: number, x: number, y: number) => void }) {
+  return <div className="stage relative overflow-hidden rounded-2xl" style={{ containerType: 'inline-size' }}>
     <video key={src} src={src} autoPlay loop muted playsInline className="block w-full" />
-    {fields.map((f, i) => <span key={i} className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-pixel"
+    {fields.map((f, i) => <span key={i} onPointerDown={onMove && (e => e.currentTarget.setPointerCapture(e.pointerId))}
+      onPointerMove={onMove && (e => {
+        if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
+        const r = e.currentTarget.parentElement!.getBoundingClientRect()
+        const pct = (v: number) => Math.round(Math.min(100, Math.max(0, v * 100)))
+        onMove(i, pct((e.clientX - r.left) / r.width), pct((e.clientY - r.top) / r.height))
+      })} className={`${onMove ? 'cursor-move touch-none select-none outline-dashed outline-1 outline-violet-300 ' : ''}absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-extrabold`}
       style={{ left: `${f.x}%`, top: `${f.y}%`, fontSize: `${f.size}cqw`, color: f.color, textShadow: '.08em .08em 0 #000a' }}>{f.text}</span>)}
   </div>
 }
@@ -26,11 +32,11 @@ export function Animations() {
   const [active, setActive] = useState<Clip | null>(null)
   const set = (i: number, patch: Partial<Field>) => setActive(a => a && { ...a, fields: a.fields.map((f, n) => n === i ? { ...f, ...patch } : f) })
   if (!clips.length) return <section className="grid min-h-[65vh] place-content-center text-center">
-    <h1 className="title3d font-pixel text-[15vw] leading-none lg:text-[10rem]">COMING SOON</h1>
+    <h1 className="title3d font-extrabold tracking-tight text-[15vw] leading-none lg:text-[10rem]">COMING SOON</h1>
     <p className="mt-10 text-lg text-mist sm:text-2xl">Bald kannst du hier Animationen bearbeiten und exportieren.</p>
   </section>
   return <section className="py-10">
-    <h1 className="mb-8 font-pixel text-5xl">Animationen</h1>
+    <h1 className="mb-8 font-extrabold tracking-tight text-5xl">Animationen</h1>
     {active && <div className="mb-12 grid gap-6 lg:grid-cols-[2fr_1fr]">
       <Preview src={url(active.path)} fields={active.fields} />
       <div className="space-y-4">{active.fields.map((f, i) => <div key={i} className="flex gap-2">
@@ -51,21 +57,36 @@ export function Manage({ role }: { role: string }) {
   const [src, setSrc] = useState('')
   const [name, setName] = useState('')
   const [fields, setFields] = useState<Field[]>([{ text: 'Dein Text', x: 50, y: 50, size: 7, color: '#ffffff' }])
-  const [users, setUsers] = useState<{ id: string; username: string; discord_id: string; role: string }[]>([])
+  const [editId, setEditId] = useState('')
+  const [ids, setIds] = useState<string[]>([])
+  const [newId, setNewId] = useState('')
   const [busy, setBusy] = useState(false)
-  const loadUsers = () => { if (role === 'admin') supabase?.rpc('list_users').then(({ data }) => setUsers(data ?? [])) }
-  useEffect(loadUsers, [role])
+  const loadIds = () => { if (role === 'admin') supabase?.from('editor_ids').select('discord_id').then(({ data, error }) => { if (error) alert(error.message); setIds(data?.map(d => d.discord_id) ?? []) }) }
+  useEffect(loadIds, [role])
+  const patch = (i: number, p: Partial<Field>) => setFields(all => all.map((f, n) => n === i ? { ...f, ...p } : f))
+  const reset = () => { setEditId(''); setName(''); setFile(null); setSrc(''); setFields([{ text: 'Dein Text', x: 50, y: 50, size: 7, color: '#ffffff' }]) }
+  const edit = (c: Clip) => { setEditId(c.id); setName(c.name); setFields(c.fields); setFile(null); setSrc(url(c.path)); scrollTo({ top: 0, behavior: 'smooth' }) }
+  const rights = async (id: string, add: boolean) => {
+    const table = supabase!.from('editor_ids')
+    const { error } = add ? await table.insert({ discord_id: id }) : await table.delete().eq('discord_id', id)
+    if (error) return alert('Nicht gespeichert: ' + error.message)
+    setNewId(''); loadIds()
+  }
   if (!supabase || (role !== 'admin' && role !== 'editor')) return <p className="py-20 text-mist">Kein Zugriff. Melde dich mit einem berechtigten Konto an.</p>
 
   const save = async () => {
-    if (!file || !name.trim()) return alert('Bitte Clip und Namen wählen.')
+    if ((!file && !editId) || !name.trim()) return alert('Bitte Clip und Namen wählen.')
     setBusy(true)
-    const path = `${crypto.randomUUID()}.${file.name.split('.').pop()}`
-let error: { message: string } | null = (await supabase!.storage.from('clips').upload(path, file)).error
-if (!error) error = (await supabase!.from('templates').insert({ name, path, fields })).error
+    let error: { message: string } | null = null
+    const row: { name: string; fields: Field[]; path?: string } = { name, fields }
+    if (file) {
+      row.path = `${crypto.randomUUID()}.${file.name.split('.').pop()}`
+      error = (await supabase!.storage.from('clips').upload(row.path, file)).error
+    }
+    if (!error) error = (editId ? await supabase!.from('templates').update(row).eq('id', editId) : await supabase!.from('templates').insert(row)).error
     setBusy(false)
     if (error) return alert(error.message)
-    setName(''); setFile(null); setSrc(''); load()
+    reset(); load()
   }
   const remove = async (c: Clip) => {
     if (!confirm(`„${c.name}“ löschen?`)) return
@@ -74,29 +95,33 @@ if (!error) error = (await supabase!.from('templates').insert({ name, path, fiel
     load()
   }
   return <section className="space-y-10 py-10">
-    <h1 className="font-pixel text-5xl">Verwaltung</h1>
-    <div className="grid gap-6 lg:grid-cols-2">
-      <div className="space-y-3">
-        <input type="file" accept="video/webm,video/mp4" onChange={e => { const f = e.target.files?.[0]; if (f) { setFile(f); setSrc(URL.createObjectURL(f)) } }} />
-        <input className={input} placeholder="Name der Vorlage" value={name} onChange={e => setName(e.target.value)} />
-        {fields.map((f, i) => <div key={i} className="space-y-1 border-2 border-slab p-3">
-          <input aria-label="Standardtext" className={input} value={f.text} onChange={e => setFields(fields.map((g, n) => n === i ? { ...g, text: e.target.value } : g))} />
-          {([['x', 'Links/Rechts', 100], ['y', 'Oben/Unten', 100], ['size', 'Größe', 20]] as const).map(([k, label, max]) =>
-            <label key={k} className="flex gap-3 text-sm"><span className="w-28">{label}</span>
-              <input type="range" min="1" max={max} className="flex-1 accent-emerald" value={f[k]} onChange={e => setFields(fields.map((g, n) => n === i ? { ...g, [k]: +e.target.value } : g))} /></label>)}
-        </div>)}
-        <button className="text-emerald underline" onClick={() => setFields([...fields, { ...fields[0], text: 'Neuer Text', y: 70 }])}>Textfeld hinzufügen</button><br />
-        <button className="btn" disabled={busy} onClick={save}>{busy ? 'Lädt hoch…' : 'Vorlage speichern'}</button>
-      </div>
-      {src && <Preview src={src} fields={fields} />}
+    <div className="flex flex-wrap items-center justify-between gap-4">
+      <h1 className="text-5xl font-extrabold tracking-tight">{editId ? 'Vorlage bearbeiten' : 'Neue Vorlage'}</h1>
+      {editId && <button className="btn" onClick={reset}>Neue Vorlage</button>}
     </div>
-    {clips.map(c => <div key={c.id} className="flex justify-between border-b border-slab py-2">{c.name}<button className="text-red-400" onClick={() => remove(c)}>Löschen</button></div>)}
-    {role === 'admin' && <div><h2 className="mb-3 font-pixel text-3xl">Rechte</h2>
-      {users.map(u => <div key={u.id} className="flex flex-wrap items-center gap-3 border-b border-slab py-2">
-        <span className="font-semibold">{u.username}</span><span className="text-sm text-mist">{u.discord_id}</span>
-        {u.discord_id !== '1488091352804888626' && <button className="ml-auto text-emerald underline" onClick={async () => {
-          const { error } = await supabase!.rpc('set_role', { target: u.id, new_role: u.role === 'editor' ? 'user' : 'editor' })
-          if (error) alert(error.message); loadUsers() }}>{u.role === 'editor' ? 'Editor-Rechte entziehen' : 'Zum Editor machen'}</button>}
-      </div>)}</div>}
+    <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
+      <div>{src ? <><Preview src={src} fields={fields} onMove={(i, x, y) => patch(i, { x, y })} /><p className="mt-3 text-mist">Zieh den Text direkt an die gewünschte Stelle.</p></>
+        : <div className="panel grid aspect-video place-content-center text-mist">Wähle rechts einen Clip aus.</div>}</div>
+      <div className="panel space-y-3 p-5">
+        <label className="block text-sm text-mist">{editId ? 'Clip ersetzen (optional)' : 'Clip (WebM oder MP4)'}
+          <input key={editId} type="file" className="mt-1 block w-full" accept="video/webm,video/mp4" onChange={e => { const f = e.target.files?.[0]; if (f) { setFile(f); setSrc(URL.createObjectURL(f)) } }} /></label>
+        <input className={input} placeholder="Name der Vorlage" value={name} onChange={e => setName(e.target.value)} />
+        {fields.map((f, i) => <div key={i} className="space-y-2 border-t border-white/10 pt-3">
+          <div className="flex gap-2"><input aria-label="Text" className={input} value={f.text} onChange={e => patch(i, { text: e.target.value })} />
+            <input aria-label="Farbe" type="color" className="h-11 w-14" value={f.color} onChange={e => patch(i, { color: e.target.value })} /></div>
+          <label className="flex items-center gap-3 text-sm">Größe<input type="range" min="2" max="20" className="flex-1 accent-violet-400" value={f.size} onChange={e => patch(i, { size: +e.target.value })} />
+            <button className="text-red-400" onClick={() => setFields(fields.filter((_, n) => n !== i))}>Entfernen</button></label>
+        </div>)}
+        <button className="block text-violet-300 underline" onClick={() => setFields([...fields, { text: 'Neuer Text', x: 50, y: 70, size: 7, color: '#ffffff' }])}>Textfeld hinzufügen</button>
+        <button className="btn" disabled={busy} onClick={save}>{busy ? 'Speichert…' : 'Speichern'}</button>
+      </div>
+    </div>
+    <div>{clips.map(c => <div key={c.id} className="flex gap-4 border-b border-white/10 py-3"><span className="mr-auto">{c.name}</span>
+      <button className="text-violet-300" onClick={() => edit(c)}>Bearbeiten</button><button className="text-red-400" onClick={() => remove(c)}>Löschen</button></div>)}</div>
+    {role === 'admin' && <div className="panel space-y-3 p-5"><h2 className="text-3xl font-extrabold">Editor-Rechte</h2>
+      <div className="flex gap-2"><input className={input} inputMode="numeric" placeholder="Discord-ID" value={newId} onChange={e => setNewId(e.target.value.trim())} />
+        <button className="btn whitespace-nowrap" onClick={() => rights(newId, true)}>Rechte geben</button></div>
+      {ids.map(id => <div key={id} className="flex justify-between">{id}<button className="text-red-400" onClick={() => rights(id, false)}>Entziehen</button></div>)}
+    </div>}
   </section>
 }
