@@ -27,7 +27,41 @@ function Preview({ src, fields, onMove }: { src: string; fields: Field[]; onMove
   </div>
 }
 
+// Video und Text zusammen aufnehmen
+async function record(src: string, fields: Field[]) {
+  const v = document.createElement('video')
+  v.crossOrigin = 'anonymous'; v.muted = true; v.playsInline = true; v.src = src
+  await new Promise((ok, fail) => { v.onloadeddata = ok; v.onerror = fail })
+  const canvas = document.createElement('canvas')
+  canvas.width = v.videoWidth; canvas.height = v.videoHeight
+  const c = canvas.getContext('2d')!
+  const types = src.endsWith('.webm') ? ['video/webm;codecs=vp9', 'video/webm'] : ['video/mp4', 'video/webm']
+  const type = types.find(t => MediaRecorder.isTypeSupported(t))!
+  const rec = new MediaRecorder(canvas.captureStream(60), { mimeType: type, videoBitsPerSecond: 12_000_000 })
+  const parts: Blob[] = []
+  rec.ondataavailable = e => parts.push(e.data)
+  const done = new Promise(ok => { rec.onstop = ok })
+  const frame = () => {
+    c.clearRect(0, 0, canvas.width, canvas.height); c.drawImage(v, 0, 0)
+    c.textAlign = 'center'; c.textBaseline = 'middle'
+    for (const f of fields) {
+      const size = f.size * canvas.width / 100
+      const x = f.x * canvas.width / 100, y = f.y * canvas.height / 100
+      c.font = `800 ${size}px Figtree, sans-serif`
+      c.fillStyle = '#000a'; c.fillText(f.text, x + size * .08, y + size * .08)
+      c.fillStyle = f.color; c.fillText(f.text, x, y)
+    }
+    if (!v.ended) requestAnimationFrame(frame); else rec.stop()
+  }
+  await v.play(); rec.start(); frame(); await done
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob(parts, { type }))
+  a.download = `kronos.${type.includes('mp4') ? 'mp4' : 'webm'}`
+  a.click()
+}
+
 export function Animations() {
+  const [busy, setBusy] = useState(false)
   const { clips } = useClips()
   const [active, setActive] = useState<Clip | null>(null)
   const set = (i: number, patch: Partial<Field>) => setActive(a => a && { ...a, fields: a.fields.map((f, n) => n === i ? { ...f, ...patch } : f) })
@@ -39,7 +73,11 @@ export function Animations() {
       <div className="space-y-4">{active.fields.map((f, i) => <div key={i} className="flex gap-2">
         <input aria-label={`Text ${i + 1}`} className={input} value={f.text} maxLength={40} onChange={e => set(i, { text: e.target.value })} />
         <input aria-label={`Farbe ${i + 1}`} type="color" className="h-11 w-14" value={f.color} onChange={e => set(i, { color: e.target.value })} />
-      </div>)}<p className="text-mist">Der Export als Video folgt bald.</p></div>
+      </div>)}<button className="btn" disabled={busy} onClick={async () => {
+        setBusy(true)
+        try { await record(url(active.path), active.fields) } catch { alert('Export fehlgeschlagen. Nutze am besten Chrome.') }
+        setBusy(false)
+      }}>{busy ? 'Video wird aufgenommen…' : 'Video herunterladen'}</button></div>
     </div>}
     <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{clips.map(c =>
       <button key={c.id} onClick={() => setActive(c)} className="card text-left">

@@ -45,7 +45,7 @@ function draw(c: CanvasRenderingContext2D, d: Data, a: Anim, img: HTMLImageEleme
   c.restore()
 }
 
-export function PostCard() {
+export function PostCard({ preview = false }: { preview?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const start = useRef(performance.now())
   const [data, setData] = useState(START)
@@ -86,6 +86,7 @@ export function PostCard() {
 
   const labels: Record<keyof Data, string> = { name: 'Name', handle: 'Benutzername', date: 'Datum', text: 'Text', replies: 'Antworten', reposts: 'Reposts', likes: 'Likes', views: 'Views' }
   const input = 'w-full rounded-xl border border-white/15 bg-black px-3 py-2'
+  if (preview) return <canvas ref={canvas} width={1920} height={1080} className="block w-full" />
   return <section className="space-y-6 py-10">
     <h1 className="text-5xl font-extrabold tracking-tight">Post-Karte</h1>
     <canvas ref={canvas} width={1920} height={1080} className="stage w-full rounded-2xl" />
