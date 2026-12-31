@@ -9,7 +9,8 @@ const layer = document.createElement('canvas')
 export function compose(main: CanvasRenderingContext2D, bg: string | null, fx: Fx, t: number, duration: number, paint: (c: CanvasRenderingContext2D) => void) {
   const W = main.canvas.width, H = main.canvas.height, k = Math.min(W / 1920, H / 1080)
   if (layer.width !== W || layer.height !== H) { layer.width = W; layer.height = H }
-  paint(layer.getContext('2d')!)
+  const pc = layer.getContext('2d')!
+  pc.save(); paint(pc); pc.restore()
   main.setTransform(1, 0, 0, 1, 0, 0); main.globalAlpha = 1; main.filter = 'none'; main.clearRect(0, 0, W, H)
   if (bg) { main.fillStyle = bg; main.fillRect(0, 0, W, H) }
   const pin = clamp(t / fx.inTime), pout = clamp((duration - t) / fx.outTime)

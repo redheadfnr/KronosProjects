@@ -86,6 +86,16 @@ export function Animations() {
   </section>
 }
 
+type Person = { discord_id: string; username: string; avatar_url: string | null }
+
+function PersonRow({ person, id }: { person?: Person; id: string }) {
+  return <span className="flex min-w-0 items-center gap-3">
+    {person?.avatar_url ? <img src={person.avatar_url} alt="" className="h-10 w-10 rounded-full" />
+      : <span className="grid h-10 w-10 shrink-0 place-content-center rounded-full bg-white/10 font-bold">{person?.username[0] ?? '?'}</span>}
+    <span className="min-w-0 text-left"><span className="block truncate font-semibold">{person?.username ?? 'Noch nie angemeldet'}</span><span className="block text-sm text-mist">{id}</span></span>
+  </span>
+}
+
 export function Manage({ role }: { role: string }) {
   const { clips, load } = useClips()
   const [file, setFile] = useState<File | null>(null)
@@ -96,6 +106,26 @@ export function Manage({ role }: { role: string }) {
   const [ids, setIds] = useState<string[]>([])
   const [newId, setNewId] = useState('')
   const [busy, setBusy] = useState(false)
+  const [found, setFound] = useState<Person[]>([])
+  const [known, setKnown] = useState<Record<string, Person>>({})
+  const [searchError, setSearchError] = useState('')
+  // Treffer zur Eingabe (ID oder Name) und Namen zu den vorhandenen Editoren
+  useEffect(() => {
+    if (role !== 'admin' || !supabase) return
+    let stale = false
+    setFound([])
+    const timer = setTimeout(async () => {
+      const { data, error } = await supabase!.rpc('search_users', { q: newId, ids })
+      if (stale) return
+      setSearchError(error ? error.message : '')
+      const people: Person[] = data ?? []
+      setKnown(k => ({ ...k, ...Object.fromEntries(people.map(x => [x.discord_id, x])) }))
+      const q = newId.toLowerCase()
+      setFound(q ? people.filter(x => x.discord_id.startsWith(q) || x.username.toLowerCase().includes(q)).slice(0, 8) : [])
+    }, 250)
+    return () => { stale = true; clearTimeout(timer) }
+  }, [role, newId, ids])
+  const validId = /^[0-9]{15,21}$/.test(newId)
   const loadIds = () => { if (role === 'admin') supabase?.from('editor_ids').select('discord_id').then(({ data, error }) => { if (error) alert(error.message); setIds(data?.map(d => d.discord_id) ?? []) }) }
   useEffect(loadIds, [role])
   const patch = (i: number, p: Partial<Field>) => setFields(all => all.map((f, n) => n === i ? { ...f, ...p } : f))
@@ -154,9 +184,12 @@ export function Manage({ role }: { role: string }) {
     <div>{clips.map(c => <div key={c.id} className="flex gap-4 border-b border-white/10 py-3"><span className="mr-auto">{c.name}</span>
       <button className="text-violet-300" onClick={() => edit(c)}>Bearbeiten</button><button className="text-red-400" onClick={() => remove(c)}>Löschen</button></div>)}</div>
     {role === 'admin' && <div className="panel space-y-3 p-5"><h2 className="text-3xl font-extrabold">Editor-Rechte</h2>
-      <div className="flex gap-2"><input className={input} inputMode="numeric" placeholder="Discord-ID" value={newId} onChange={e => setNewId(e.target.value.trim())} />
-        <button className="btn whitespace-nowrap" onClick={() => rights(newId, true)}>Rechte geben</button></div>
-      {ids.map(id => <div key={id} className="flex justify-between">{id}<button className="text-red-400" onClick={() => rights(id, false)}>Entziehen</button></div>)}
+      <div className="flex gap-2"><input className={input} placeholder="Discord-ID oder Name" value={newId} onChange={e => setNewId(e.target.value.trimStart())} />
+        <button className="btn whitespace-nowrap" disabled={!validId} onClick={() => rights(newId, true)}>Rechte geben</button></div>
+      {searchError && <p className="text-red-400">Nutzersuche nicht verfügbar: {searchError}</p>}
+      {validId ? <div className="rounded-xl border border-violet-400/50 p-3"><PersonRow id={newId} person={known[newId]} /></div>
+        : found.map(x => <button key={x.discord_id} className="block w-full rounded-xl border border-white/15 p-3 hover:border-violet-300" onClick={() => setNewId(x.discord_id)}><PersonRow id={x.discord_id} person={x} /></button>)}
+      {ids.map(id => <div key={id} className="flex items-center justify-between gap-3 border-t border-white/10 pt-3"><PersonRow id={id} person={known[id]} /><button className="text-red-400" onClick={() => rights(id, false)}>Entziehen</button></div>)}
     </div>}
   </section>
 }

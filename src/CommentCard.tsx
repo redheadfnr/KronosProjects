@@ -96,12 +96,13 @@ function draw(c: CanvasRenderingContext2D, { text, color, anim: a, shine, avatar
 
   const sweep = (d - .4) / .3
   if (shine && sweep > 0 && sweep < 1) {
-    c.globalAlpha = fade
+    c.save(); c.globalAlpha = fade
     c.beginPath(); c.roundRect(509, 340, 902, 408, 32); c.clip()
     c.translate(420 + sweep * 1100, 544); c.rotate(.45)
     const g = c.createLinearGradient(-110, 0, 70, 0)
     g.addColorStop(0, color.shine + '00'); g.addColorStop(.62, color.shine + '55'); g.addColorStop(.75, color.shine + 'ee'); g.addColorStop(.85, color.shine + '44'); g.addColorStop(1, color.shine + '00')
     c.fillStyle = g; c.fillRect(-110, -300, 180, 600)
+    c.restore()
   }
 }
 
