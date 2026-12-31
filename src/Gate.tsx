@@ -3,11 +3,12 @@ import { supabase } from './lib/supabase'
 import { useAuth } from './lib/useAuth'
 import { PostCard } from './PostCard'
 import { SubCard } from './SubCard'
+import { CommentCard } from './CommentCard'
 
 export function Gate() {
   const { login } = useAuth()
   const [access, setAccess] = useState<'loading' | 'out' | 'user' | 'staff'>(supabase ? 'loading' : 'out')
-  const [open, setOpen] = useState<'sub' | 'post' | null>(null)
+  const [open, setOpen] = useState<'sub' | 'comment' | 'post' | null>(null)
 
   useEffect(() => {
     if (!supabase) return
@@ -30,10 +31,17 @@ export function Gate() {
 
   if (open) return <div>
     <button className="mt-6 text-violet-300 underline" onClick={() => setOpen(null)}>Zurück</button>
-    {open === 'sub' ? <SubCard /> : <PostCard />}
+    {open === 'sub' ? <SubCard /> : open === 'comment' ? <CommentCard /> : <PostCard />}
   </div>
   return <section className="py-10">
     <h1 className="mb-8 text-5xl font-extrabold tracking-tight">Animationen</h1>
+    <div className="card mb-6 max-w-2xl">
+      <CommentCard preview />
+      <div className="flex flex-wrap items-center justify-between gap-4 p-5">
+        <h2 className="text-2xl font-extrabold">Kommentar-Karte</h2>
+        <button className="btn" onClick={() => setOpen('comment')}>Dieses Preset benutzen</button>
+      </div>
+    </div>
     <div className="card mb-6 max-w-2xl">
       <SubCard preview />
       <div className="flex flex-wrap items-center justify-between gap-4 p-5">
