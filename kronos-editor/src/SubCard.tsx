@@ -6,12 +6,13 @@ import sound from './assets/sound.m4a'
 import { CARD, HAND } from './track'
 
 for (const [url, weight] of [[regular, '400'], [bold, '700']]) new FontFace('Sora', `url(${url})`, { weight }).load().then(f => (document.fonts as unknown as Set<FontFace>).add(f)).catch(() => {})
+import { compose, FxControls, FX_START, type Fx } from './fx'
 
 const TEXT = { name: 'Kronos', subs: '??? subscribers', before: 'Abonnieren', after: 'Abonniert!' }
 const COLOR = { card: '#171717', card2: '#000000', name: '#ffffff', subs: '#aaaaaa', button: '#ff3b38', beforeText: '#111111', afterText: '#ffffff', bg: '#00ff00', hand: '#141414', handLine: '#e4e4e4' }
 const ANIM = { duration: 3.8, start: .3, speed: 100, click: 1.82, way: 100, float: 100, tilt: 100, size: 100 }
-type State = { text: typeof TEXT; color: typeof COLOR; anim: typeof ANIM; effect: string; cursor: boolean; sound: boolean; alpha: boolean }
-const INITIAL: State = { text: TEXT, color: COLOR, anim: ANIM, effect: 'original', cursor: true, sound: true, alpha: false }
+type State = { fx: Fx; text: typeof TEXT; color: typeof COLOR; anim: typeof ANIM; effect: string; cursor: boolean; sound: boolean; alpha: boolean }
+const INITIAL: State = { fx: FX_START, text: TEXT, color: COLOR, anim: ANIM, effect: 'original', cursor: true, sound: true, alpha: false }
 const clamp = (v: number) => Math.max(0, Math.min(1, v))
 
 // Wert zwischen zwei vermessenen Bildern
@@ -38,11 +39,13 @@ function cardTime(t: number, a: typeof ANIM) {
 const layer = document.createElement('canvas')
 
 // Fläche 1920 x 1080
-function draw(out: CanvasRenderingContext2D, { text, color, anim: a, effect, cursor, alpha }: State, img: HTMLImageElement, t: number) {
+function draw(out: CanvasRenderingContext2D, { text, color, anim: a, effect, cursor, alpha, fx }: State, img: HTMLImageElement, t: number) {
   const W = out.canvas.width, H = out.canvas.height, k = Math.min(W / 1920, H / 1080), ox = (W - 1920 * k) / 2, oy = (H - 1080 * k) / 2
   out.setTransform(1, 0, 0, 1, 0, 0); out.globalAlpha = 1; out.filter = 'none'; out.clearRect(0, 0, W, H)
   if (!alpha) { out.fillStyle = color.bg; out.fillRect(0, 0, W, H) }
-  const u = cardTime(t, a)
+  let u = cardTime(t, a)
+  if (fx.in !== 'original') u = Math.max(u, .9)
+  if (fx.out !== 'original') u = Math.min(u, 3.2)
   const [mx, my, ms, ma] = at(CARD, 10, u)
   const fade = u < .3 ? 0 : ma
   const p = 1 - clamp(mx / 1003), off = mx * a.way / 100
@@ -134,6 +137,9 @@ async function playSound(a: typeof ANIM, target?: AudioNode) {
   }
 }
 
+const render = (main: CanvasRenderingContext2D, s: State, img: HTMLImageElement, t: number) =>
+  compose(main, s.alpha ? null : s.color.bg, s.fx, t, s.anim.duration, c => draw(c, { ...s, alpha: true }, img, t))
+
 const NAMES: Record<string, string> = { name: 'Name', subs: 'Abonnentenzeile', before: 'Button vorher', after: 'Button nachher', hand: 'Zeiger', handLine: 'Zeigerrand', card: 'Karte links', card2: 'Karte rechts', button: 'Button', beforeText: 'Buttontext vorher', afterText: 'Buttontext nachher', bg: 'Hintergrund' }
 const SLIDERS = [['duration', 'Länge (s)', 2.5, 15, .1], ['start', 'Start (s)', 0, 2, .05], ['speed', 'Einflugtempo (%)', 50, 200, 5], ['click', 'Klick bei (s)', 1.2, 10, .01], ['way', 'Einflugweg (%)', 0, 160, 5], ['float', 'Schweben (%)', 0, 300, 10], ['tilt', 'Neigung (%)', 0, 300, 10], ['size', 'Größe (%)', 40, 160, 1]] as const
 
@@ -158,7 +164,7 @@ export function SubCard({ preview = false }: { preview?: boolean }) {
       if (time.current > s.anim.duration) {
         if (rec.current) { rec.current.stop(); rec.current = null; time.current = s.anim.duration } else time.current = 0
       }
-      draw(canvas.current!.getContext('2d')!, s, img, time.current); setNow(time.current)
+      render(canvas.current!.getContext('2d')!, s, img, time.current); setNow(time.current)
       id = requestAnimationFrame(tick)
     }
     id = requestAnimationFrame(tick)
@@ -173,7 +179,7 @@ export function SubCard({ preview = false }: { preview?: boolean }) {
     if (!type) return alert('Dein Browser kann nicht exportieren. Nutze Chrome.')
     const el = canvas.current!
     ;[el.width, el.height] = size.split('x').map(Number)
-    draw(el.getContext('2d')!, s, img, 0)
+    render(el.getContext('2d')!, s, img, 0)
     const stream = el.captureStream(30)
     let play: (() => void) | null = null
     if (s.sound) {
@@ -215,8 +221,7 @@ export function SubCard({ preview = false }: { preview?: boolean }) {
               <input className={input} value={s.text[k]} onChange={e => setS({ ...s, text: { ...s.text, [k]: e.target.value } })} /></label>)}
           </>}
           {tab === 'Animation' && <>
-            <label className="block text-sm text-mist">Einflug<select className={input} value={s.effect} onChange={e => { setS({ ...s, effect: e.target.value }); restart() }}>
-              {[['original', 'Wie im Original (von rechts)'], ['links', 'Von links'], ['unten', 'Von unten'], ['oben', 'Von oben'], ['pop', 'Pop'], ['blur', 'Blur'], ['fade', 'Einblenden']].map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>
+            <FxControls fx={s.fx} onChange={fx => { setS({ ...s, fx }); restart() }} />
             {SLIDERS.map(([k, label, min, max, step]) => <label key={k} className="block text-sm text-mist">{label}: {s.anim[k]}
               <input type="range" className="slider" min={min} max={max} step={step} value={s.anim[k]} style={{ '--p': `${(s.anim[k] - min) / (max - min) * 100}%` } as React.CSSProperties} onChange={e => setS({ ...s, anim: { ...s.anim, [k]: +e.target.value } })} /></label>)}
             {toggle('cursor', 'Mauszeiger')}{toggle('sound', 'Ton')}

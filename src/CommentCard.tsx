@@ -3,12 +3,13 @@ import russo from './assets/russo-one-latin-400-normal.woff2'
 import semi from './assets/open-sans-latin-600-normal.woff2'
 import bold from './assets/open-sans-latin-700-normal.woff2'
 import { TRACK } from './commentTrack'
+import { compose, FxControls, FX_START, type Fx } from './fx'
 
 const TEXT = { meta: 'Name • vor 14 Minuten', comment: 'Dein Custom Text', button: 'KOMMENTIEREN' }
 const COLOR = { bg: '#000000', card: '#101010', border: '#2a2a2a', meta: '#aeaeae', comment: '#ffffff', line: '#ffffff', avatarBg: '#9bb7f5', avatarFg: '#4173e0', button: '#f3f3f3', buttonText: '#121212', active: '#3c6fe0', activeLight: '#8ab8f4', activeText: '#ffffff', shine: '#ffffff' }
 const ANIM = { duration: 3.3, typing: .73, speed: 100, click: 1.85, float: 100, size: 100 }
-type State = { text: typeof TEXT; color: typeof COLOR; anim: typeof ANIM; shine: boolean; avatar: boolean; alpha: boolean }
-const INITIAL: State = { text: TEXT, color: COLOR, anim: ANIM, shine: true, avatar: false, alpha: false }
+type State = { fx: Fx; text: typeof TEXT; color: typeof COLOR; anim: typeof ANIM; shine: boolean; avatar: boolean; alpha: boolean }
+const INITIAL: State = { fx: FX_START, text: TEXT, color: COLOR, anim: ANIM, shine: true, avatar: false, alpha: false }
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v))
 const curve = (points: number[][], x: number) => {
@@ -18,18 +19,20 @@ const curve = (points: number[][], x: number) => {
   return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0])
 }
 
-function draw(c: CanvasRenderingContext2D, { text, color, anim: a, shine, avatar, alpha }: State, img: HTMLImageElement, t: number) {
+function draw(c: CanvasRenderingContext2D, { text, color, anim: a, shine, avatar, alpha, fx }: State, img: HTMLImageElement, t: number) {
   const W = c.canvas.width, H = c.canvas.height, k = Math.min(W / 1920, H / 1080)
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, W, H)
   if (!alpha) { c.fillStyle = color.bg; c.fillRect(0, 0, W, H) }
   // Anfang und Ende behalten ihr Tempo, die Mitte wird gestreckt
   const u = t <= 2.4 ? t : t >= a.duration - .5 ? 3.3 - (a.duration - t) : 2.4 + (t - 2.4) * .4 / Math.max(.01, a.duration - 2.9)
-  const f = Math.max(0, Math.min(TRACK.length - 1, u * 60)), i = Math.floor(f), n = TRACK[Math.min(i + 1, TRACK.length - 1)]
+  // Eigene Animation: Karte steht ruhig und ist schon vollständig
+  const pose = Math.min(fx.out !== 'original' ? 2.9 : 9, Math.max(fx.in !== 'original' ? .8 : 0, u))
+  const f = Math.max(0, Math.min(TRACK.length - 1, pose * 60)), i = Math.floor(f), n = TRACK[Math.min(i + 1, TRACK.length - 1)]
   const [s, dy, fade] = TRACK[i].map((v, j) => v + (n[j] - v) * (f - i))
   const scale = s * a.size / 100
   c.setTransform(k, 0, 0, k, (W - 1920 * k) / 2, (H - 1080 * k) / 2)
   c.translate(960, 544 + dy * a.float / 100); c.scale(scale, scale); c.translate(-960, -544)
-  const show = (from: number, to: number) => { c.globalAlpha = fade * clamp((u - from) / (to - from)) }
+  const show = (from: number, to: number) => { c.globalAlpha = fade * clamp(((fx.in !== 'original' ? Math.max(u, .8) : u) - from) / (to - from)) }
   const box = (x: number, y: number, w: number, h: number, r: number, fill: string | CanvasGradient) => {
     c.fillStyle = fill; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill()
   }
@@ -102,6 +105,9 @@ function draw(c: CanvasRenderingContext2D, { text, color, anim: a, shine, avatar
   }
 }
 
+const render = (main: CanvasRenderingContext2D, s: State, img: HTMLImageElement, t: number) =>
+  compose(main, s.alpha ? null : s.color.bg, s.fx, t, s.anim.duration, c => draw(c, { ...s, alpha: true }, img, t))
+
 const NAMES: Record<keyof typeof COLOR, string> = { bg: 'Hintergrund', card: 'Karte', border: 'Rahmen', meta: 'Namenszeile', comment: 'Kommentar', line: 'Linie', avatarBg: 'Profilbild hinten', avatarFg: 'Profilbild Figur', button: 'Button', buttonText: 'Buttontext', active: 'Button geklickt', activeLight: 'Button Blasen', activeText: 'Text geklickt', shine: 'Glanz' }
 const LABELS = { meta: 'Namenszeile', comment: 'Kommentar', button: 'Button' }
 const SLIDERS = [['duration', 'Länge (s)', 3, 15, .1], ['typing', 'Tippen ab (s)', .3, 2, .01], ['speed', 'Tipptempo (%)', 40, 300, 5], ['click', 'Klick bei (s)', 1, 10, .01], ['float', 'Schweben (%)', 0, 300, 10], ['size', 'Größe (%)', 40, 160, 1]] as const
@@ -132,7 +138,7 @@ export function CommentCard({ preview = false }: { preview?: boolean }) {
       if (time.current > s.anim.duration) {
         if (rec.current) { rec.current.stop(); rec.current = null; time.current = s.anim.duration } else time.current = 0
       }
-      draw(canvas.current!.getContext('2d')!, s, img, time.current); setNow(time.current)
+      render(canvas.current!.getContext('2d')!, s, img, time.current); setNow(time.current)
       id = requestAnimationFrame(tick)
     }
     id = requestAnimationFrame(tick)
@@ -146,7 +152,7 @@ export function CommentCard({ preview = false }: { preview?: boolean }) {
     if (!type) return alert('Dein Browser kann nicht exportieren. Nutze Chrome.')
     const el = canvas.current!
     ;[el.width, el.height] = size.split('x').map(Number)
-    draw(el.getContext('2d')!, s, img, 0)
+    render(el.getContext('2d')!, s, img, 0)
     const stream = el.captureStream(60)
     const r = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 12_000_000 })
     const parts: Blob[] = []
@@ -181,6 +187,7 @@ export function CommentCard({ preview = false }: { preview?: boolean }) {
               <input className={input} value={s.text[k]} onChange={e => setS({ ...s, text: { ...s.text, [k]: e.target.value } })} /></label>)}
           </>}
           {tab === 'Animation' && <>
+            <FxControls fx={s.fx} onChange={fx => { setS({ ...s, fx }); restart() }} />
             {SLIDERS.map(([k, label, min, max, step]) => <label key={k} className="block text-sm text-mist">{label}: {s.anim[k]}
               <input type="range" className="slider" min={min} max={max} step={step} value={s.anim[k]} style={{ '--p': `${(s.anim[k] - min) / (max - min) * 100}%` } as React.CSSProperties} onChange={e => setS({ ...s, anim: { ...s.anim, [k]: +e.target.value } })} /></label>)}
             {toggle('shine', 'Glanz')}
